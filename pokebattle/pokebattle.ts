@@ -316,6 +316,13 @@ async function wildTurn(s: State, out: string[]): Promise<boolean> {
   return false;
 }
 
+// One last line with both HP bars, so the end of any battle post says where things stand.
+function withFooter(s: State, out: string[]): string[] {
+  const me = s.team[s.active]!;
+  const foe = s.encounter ? `vs wild ${label(s.encounter.wild)} ${hpBar(s.encounter.wild)}` : '(battle over)';
+  return [...out, '', `▶ ${label(me)} ${hpBar(me)} · ${foe}`];
+}
+
 // ---- commands --------------------------------------------------------------------
 
 async function roll(s: State, force: boolean) {
@@ -366,7 +373,7 @@ async function fight(s: State, arg: string) {
   const out: string[] = [];
   const meFirst = stat(me, 'speed') >= stat(enc.wild, 'speed');
   if (!meFirst && !(await wildTurn(s, out))) {
-    await post(out, { title: 'Battle' });
+    await post(withFooter(s, out), { title: 'Battle' });
     return;
   }
   const attacker = s.team[s.active]!;
@@ -381,7 +388,7 @@ async function fight(s: State, arg: string) {
   } else if (meFirst) {
     await wildTurn(s, out);
   }
-  await post(out, { title: 'Battle', sprite: s.encounter?.wild.sprite });
+  await post(withFooter(s, out), { title: 'Battle', sprite: s.encounter?.wild.sprite });
 }
 
 async function throwBall(s: State) {
@@ -411,7 +418,7 @@ async function throwBall(s: State) {
     out.push(`${'…wiggle '.repeat(shakes)}Oh no! It broke free!`);
     await wildTurn(s, out);
   }
-  await post(out, { title: 'Battle', sprite: w.sprite });
+  await post(withFooter(s, out), { title: 'Battle', sprite: w.sprite });
 }
 
 async function run(s: State) {
@@ -430,7 +437,7 @@ async function run(s: State) {
     out.push("Can't escape!");
     await wildTurn(s, out);
   }
-  await post(out, { title: 'Battle' });
+  await post(withFooter(s, out), { title: 'Battle' });
 }
 
 async function swap(s: State, arg: string) {
@@ -444,7 +451,7 @@ async function swap(s: State, arg: string) {
   const out = [`Come back! Go, ${label(target)}!`];
   if (s.encounter) {
     await wildTurn(s, out);
-    await post(out, { title: 'Battle' });
+    await post(withFooter(s, out), { title: 'Battle' });
   } else {
     console.log(out.join('\n'));
   }
