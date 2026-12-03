@@ -172,6 +172,18 @@ async function effectiveness(moveType: string, defender: string[]): Promise<numb
   return mult;
 }
 
+// "your moves vs it": each of the lead's moves with its type multiplier, so the
+// encounter post already says whether this is a fight or a run.
+async function matchupLine(me: Mon, wild: Mon): Promise<string> {
+  const parts: string[] = [];
+  for (const m of me.moves) {
+    const x = await effectiveness(m.type, wild.types);
+    const tag = x === 0 ? 'no effect' : x >= 2 ? `×${x} ✓` : x < 1 ? `×${x}` : '×1';
+    parts.push(`${m.name} ${tag}`);
+  }
+  return `vs it: ${parts.join(' · ')}`;
+}
+
 // ---- state -----------------------------------------------------------------------
 
 async function load(): Promise<State> {
@@ -345,12 +357,14 @@ async function roll(s: State, force: boolean) {
   const level = Math.max(2, lead.level - 4 + Math.floor(Math.random() * 6));
   const wild = await makeMon(1 + Math.floor(Math.random() * MAX_SPECIES), level);
   s.encounter = { wild, startedAt: Date.now() };
+  const matchup = await matchupLine(lead, wild);
   await post(
     [
       `**${label(wild)}** · ${wild.types.join('/')} · ${hpBar(wild)}`,
       `moves: ${wild.moves.map((m) => cap(m.name)).join(', ')}`,
       '',
       `Elder's ${label(lead)} · ${hpBar(lead)}`,
+      matchup,
       `\`pokebattle fight <move>\` · \`throw\` · \`run\` · \`swap <n>\``,
     ],
     { title: `A wild ${cap(wild.species)} appeared!`, sprite: wild.sprite, ping: true },
